@@ -1,0 +1,18 @@
+{
+  "name": "sgl-poc",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tsc",
+    "dev": "npm run build && node dist/src/demo.js",
+    "start:viewer": "node dist/src/viewer.js",
+    "start:publisher": "node dist/src/publisher.js",
+    "test": "npm run build && node --test dist/tests/publisher.test.js && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3"
+  }
+}
