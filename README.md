@@ -30,23 +30,54 @@ If Google Chrome is already installed, run `PLAYWRIGHT_CHANNEL=chrome npm test` 
 
 ## Nieuws sponsored-access pilot
 
-In terminal 1, start the mock publisher from `sgl-poc`.
+The pilot uses two checkouts, `sgl-poc` for the mock publisher and the oso web app with the `optout/sponsored-news-pilot` branch. Use Node.js 24.22.1, npm, and pnpm 11.28.5.
+
+### Prepare the oso checkout
+
+The pilot branch is local to the oso app repository. If you already have the branch, run this from that repository to create a separate checkout in a persistent directory:
 
 ```sh
-cd /Users/antongamalyi/optout/repos/sgl-poc
+git worktree add --detach ../oso-pilot optout/sponsored-news-pilot
+```
+
+If you need a fresh checkout, have someone with the local branch export and share its commits:
+
+```sh
+git format-patch --stdout ba71f0fe091f8d511916cfbdb0e83e7eee990114..optout/sponsored-news-pilot > oso-pilot.patch
+```
+
+Fetch the exact oso base commit from the app repository and apply the shared patch:
+
+```sh
+git init oso-pilot
+git -C oso-pilot fetch --depth=1 https://github.com/v10l4c3um/eurosky-social-app-optout.git ba71f0fe091f8d511916cfbdb0e83e7eee990114
+git -C oso-pilot switch -c optout/sponsored-news-pilot FETCH_HEAD
+git -C oso-pilot am /path/to/oso-pilot.patch
+```
+
+### Start the publisher and the oso web app
+
+In terminal 1, run these commands from the root of `sgl-poc`. If the standalone demo is running, it already serves the publisher on port 4174.
+
+```sh
+npm ci
 npm run build && npm run start:publisher
 ```
 
-In terminal 2, start Expo from the separate oso app checkout. The local pilot branch is checked out at `/tmp/sgl-oso-pilot`.
+In terminal 2, run these commands from the root of the `oso-pilot` checkout. Run the install in a normal local shell so the postinstall step generates the translation catalogs. Keep `node_modules` inside this checkout because Expo loads locale files from it at startup.
 
 ```sh
-cd /tmp/sgl-oso-pilot
-EXPO_PUBLIC_SPONSORED_NEWS_PILOT=true EXPO_PUBLIC_SPONSORED_PUBLISHER_ORIGIN=http://127.0.0.1:4174 pnpm web --port 8086
+pnpm install --frozen-lockfile
+EXPO_PUBLIC_SPONSORED_NEWS_PILOT=true \
+  EXPO_PUBLIC_SPONSORED_PUBLISHER_ORIGIN=http://127.0.0.1:4174 \
+  pnpm web --port 8086 --localhost
 ```
 
-Open the [Field Notes newsroom](http://localhost:8086/news/field-notes) for three sponsored demo posts and two fallback examples. The [Nieuws pilot](http://localhost:8086/news/explore) also shows the three offers under **Gesponsord**. The mock publisher serves the same icon and text, image banner, or sandboxed HTML banner on both the post preview and the unlocked article. The HTML demo uses a static fallback in the native app.
+Once Expo prints `Waiting on http://localhost:8086`, open the [Field Notes newsroom](http://localhost:8086/news/field-notes) for three sponsored demo posts and two fallback examples. The [Nieuws pilot](http://localhost:8086/news/explore) also shows the three offers under **Gesponsord**. Both pages work without signing in. The mock publisher serves the same icon and text, image banner, or sandboxed HTML banner on both the post preview and the unlocked article. The HTML demo uses a static fallback in the native app.
 
 Select a sponsored article link to open the article and confirm one simulated billable view. Click the ad panel to visit the mock advertiser. Advertiser visits create no billable article opens. The count appears at [the publisher's pilot ledger](http://127.0.0.1:4174/pilot/ledger). Publisher access and the ledger reset on restart.
+
+If the page stays on the oso logo, check the Expo terminal for locale errors. Run `pnpm install --frozen-lockfile` with `CI` unset in the oso checkout, verify that `node_modules` is a directory in that checkout, then restart Expo and reload the page.
 
 ### Sponsored-access discovery contract
 
